@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secure-app
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: secure-app-config
+  namespace: secure-app
+data:
+  APP_NAME: "secure-app"
+  ENV: "prod"
+  PORT: "8080"
+---
+# Template only — real values come from CI secrets / sealed secrets, never git.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: secure-app-secret
+  namespace: secure-app
+type: Opaque
+stringData:
+  API_KEY: "REPLACE_VIA_CI_SECRET"

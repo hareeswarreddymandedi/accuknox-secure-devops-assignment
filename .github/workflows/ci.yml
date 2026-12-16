@@ -1,0 +1,25 @@
+name: CI — shift-left security gates
+on: [push, pull_request]
+jobs:
+  build-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret scan
+        run: |
+          if grep -RInE "(AKIA[0-9A-Z]{16}|-----BEGIN.*PRIVATE KEY-----)" . --exclude-dir=.git; then
+            echo "Secret found"; exit 1
+          fi
+      - name: Validate app
+        run: python3 -m py_compile app/app.py
+      - name: Build image
+        run: docker build -t secure-app:${{ github.sha }} .
+      - name: Image vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: secure-app:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
+      - name: Validate Kubernetes manifests
+        run: |
+          python3 -c "import yaml,glob,sys; [list(yaml.safe_load_all(open(f))) for f in glob.glob('k8s/*.yaml')]; print('manifests OK')"
